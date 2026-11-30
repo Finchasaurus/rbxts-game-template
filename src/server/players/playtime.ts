@@ -2,7 +2,7 @@ import type { World } from "@rbxts/jecs";
 import { timePassed } from "@rbxts/planck";
 import { Player, PlayerSession, Removing } from "shared/components";
 import { scheduler } from "shared/core/scheduler";
-import { UpdatePlaytime } from "./datastore/transformers/playtime";
+import { updatePlaytime } from "./datastore/transformers/playtime";
 
 const PlaytimeSaveInterval = timePassed(60);
 
@@ -22,13 +22,13 @@ function UpdateSessionPlaytime(world: World) {
 
 function SavePlaytimeOnTimer(world: World) {
 	for (const [, player, session] of world.query(Player, PlayerSession)) {
-		UpdatePlaytime(player, session);
+		updatePlaytime(player, session);
 	}
 }
 
 function SavePlaytimeOnLeave(world: World) {
 	for (const [, player, session] of world.query(Player, PlayerSession, Removing)) {
-		UpdatePlaytime(player, session).catch((err: string) => {
+		updatePlaytime(player, session).catch((err: string) => {
 			if (err !== "Store is clsoed") {
 				throw err;
 			}

@@ -3,21 +3,41 @@ import { Workspace } from "@rbxts/services";
 import { Player, PlayerDataState, PlayerDataStatus } from "shared/components";
 import { scheduler } from "shared/core/scheduler";
 import { playerDataStore } from "./data";
+import { syncProfile } from "./sync";
 
-async function loadPlayerData(player: Player) {
-	await playerDataStore.load(player);
+async function loadPlayerData(world: World, player: Player) {
+	const key = `player_${player.UserId}`;
 
-	await playerDataStore.update(player, (data) => {
-		const now = Workspace.GetServerTimeNow();
+	const result = playerDataStore.load(key, [player.UserId]);
+	if (!result.success) {
+		throw result.error;
+	}
 
-		if (data.profile.firstJoin === 0) {
-			data.profile.firstJoin = now;
-		}
+	const profile = result.value;
 
-		data.profile.lastLogin = now;
-
-		return true;
+	profile.on_lock_lost(() => {
+		player.Kick("Your data was loaded elsewhere.");
 	});
+
+	syncProfile(world, profile, profile.get_data());
+
+	const now = Workspace.GetServerTimeNow();
+
+	profile.update((data) => {
+		const firstJoin = data.profile.firstJoin === 0 ? now : data.profile.firstJoin;
+		const lastLogin = now;
+
+		return {
+			...data,
+			profile: {
+				...data.profile,
+				firstJoin,
+				lastLogin,
+			},
+		};
+	});
+
+	return profile;
 }
 
 function MakePlayerDataState(world: World) {
@@ -32,7 +52,7 @@ function LoadPlayerData(world: World) {
 
 		world.set(playerId, PlayerDataState, PlayerDataStatus.Loading);
 
-		loadPlayerData(player)
+		loadPlayerData(world, player)
 			.then(() => {
 				// Entity may have been destroyed while we were loading
 				if (!world.has(playerId, Player, PlayerDataState)) return;

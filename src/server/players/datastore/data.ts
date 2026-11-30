@@ -1,5 +1,5 @@
-import { Flamework } from "@flamework/core";
-import { createPlayerStore, MockDataStoreService, MockMemoryStoreService } from "@rbxts/lyra";
+import { create_store, hooks, schedulers } from "@rbxts/dataforge";
+import { RunService } from "@rbxts/services";
 
 export interface ProfileData {
 	// Increment everytime we update and need to migrate data once game is published
@@ -24,35 +24,17 @@ const playerDataTemplate: PlayerSaveData = {
 	},
 };
 
-const playerDataSchema = Flamework.createGuard<PlayerSaveData>();
+const scheduler = RunService.IsStudio() ? schedulers.virtual.create() : schedulers.roblox.create();
+const hook = RunService.IsStudio() ? hooks.memory.create(scheduler) : hooks.roblox.create();
 
-type PendingPlayerDataUpdate = Set<keyof PlayerSaveData>;
-
-export const pendingDataUpdates = new Map<string, { data: PlayerSaveData; update: PendingPlayerDataUpdate }>();
-
-export const playerDataStore = createPlayerStore({
+export const playerDataStore = create_store({
 	name: "PlayerData",
 	template: playerDataTemplate,
-	schema: playerDataSchema,
 
-	changedCallbacks: [
-		(key, newData, oldData) => {
-			const existing = pendingDataUpdates.get(key);
-			const update = existing?.update ?? new Set<keyof PlayerSaveData>();
-
-			for (const [key, newValue] of pairs(newData)) {
-				const oldValue = oldData?.[key];
-
-				if (newValue !== oldValue) update.add(key);
-			}
-
-			pendingDataUpdates.set(key, {
-				data: newData,
-				update,
-			});
-		},
-	],
-
-	dataStoreService: new MockDataStoreService(),
-	memoryStoreService: new MockMemoryStoreService(),
+	_hook: hook,
+	_scheduler: scheduler,
 });
+
+export function getPlayerProfile(player: Player) {
+	return playerDataStore.get_loaded(`player_${player.UserId}`);
+}

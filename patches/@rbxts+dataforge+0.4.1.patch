@@ -1,0 +1,14 @@
+diff --git a/node_modules/@rbxts/dataforge/index.d.ts b/node_modules/@rbxts/dataforge/index.d.ts
+index 632273f..6cfcfbe 100644
+--- a/node_modules/@rbxts/dataforge/index.d.ts
++++ b/node_modules/@rbxts/dataforge/index.d.ts
+@@ -164,6 +164,9 @@ declare namespace dataforge {
+ 		retry_attempts?: number;
+ 		/** seconds, default 1 */
+ 		retry_base?: number;
++
++		_hook?: Hook;
++		_scheduler?: Scheduler;
+ 	}
+ 
+ 	/**
