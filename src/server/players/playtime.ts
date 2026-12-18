@@ -2,6 +2,7 @@ import type { World } from "@rbxts/jecs";
 import { timePassed } from "@rbxts/planck";
 import { Player, PlayerSession, Removing } from "shared/components";
 import { scheduler } from "shared/core/scheduler";
+import { getPlayerProfile } from "./datastore/data";
 import { updatePlaytime } from "./datastore/transformers/playtime";
 
 const PlaytimeSaveInterval = timePassed(60);
@@ -28,11 +29,14 @@ function SavePlaytimeOnTimer(world: World) {
 
 function SavePlaytimeOnLeave(world: World) {
 	for (const [, player, session] of world.query(Player, PlayerSession, Removing)) {
-		updatePlaytime(player, session).catch((err: string) => {
-			if (err !== "Store is clsoed") {
-				throw err;
-			}
-		});
+		updatePlaytime(player, session)
+			// Release the data lock so the server they teleport to can load it right away
+			.then(() => getPlayerProfile(player)?.unload())
+			.catch((err: string) => {
+				if (err !== "Store is clsoed") {
+					throw err;
+				}
+			});
 	}
 }
 
