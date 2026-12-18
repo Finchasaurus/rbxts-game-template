@@ -31,12 +31,7 @@ function SavePlaytimeOnLeave(world: World) {
 	for (const [, player, session] of world.query(Player, PlayerSession, Removing)) {
 		updatePlaytime(player, session)
 			// Release the data lock so the server they teleport to can load it right away
-			.then(() => getPlayerProfile(player)?.unload())
-			.catch((err: string) => {
-				if (err !== "Store is clsoed") {
-					throw err;
-				}
-			});
+			.then(() => getPlayerProfile(player)?.unload());
 	}
 }
 

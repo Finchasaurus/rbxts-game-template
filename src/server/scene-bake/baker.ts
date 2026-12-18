@@ -8,17 +8,9 @@ import { ServerSettingsProvider } from "server/server-settings";
 import { Interactable, InteractableTree, ServerLoadState } from "shared/components";
 import { Renderable } from "shared/components/util";
 import { scheduler } from "shared/core/scheduler";
+import { formatMessage } from "shared/messages";
 import type { SceneType } from "./types";
 import { SceneTypes } from "./types";
-
-/**
- * Turns instances tagged `Entity` into ECS entities.
- * The instance's `Type` attribute picks the scene type from types/ that decides what the instance should look like
- * and any extra setup it needs.
- * Instances that exist at startup are baked first, then the ones added later.
- * Once the startup ones are done the server is marked Ready,which lets clients drop their loading screen.
- * Destorying an instance (or removing tag) deletes the entity.
- */
 
 const [hasAddedTagInstances, addedTagInstances] = onEvent(CollectionService.GetInstanceAddedSignal(Tag.Entity));
 const [hasRemovedTagInstances, removedTagInstances] = onEvent(CollectionService.GetInstanceRemovedSignal(Tag.Entity));
@@ -45,26 +37,45 @@ function BakeEntity(world: World, instance: Instance) {
 
 	const t = instance.GetAttribute<SceneType>(Attributes.SceneType);
 	if (t === undefined) {
-		warn(`Tried to Scene Bake instance: ${instance.GetFullName()} but couldn't find Type attribute.`);
+		warn(
+			formatMessage(Warnings.SCENE_BAKE_FAIL, {
+				name: instance.GetFullName(),
+				msg: Warnings.SCENE_BAKE_FAIL_TYPE_ATTR,
+			}),
+		);
 		return;
 	}
 
 	const sceneType = SceneTypes[t];
 	if (sceneType === undefined) {
-		warn(`Tried to Scene Bake instance: ${instance.GetFullName()} of unknown type: ${t}.`);
+		warn(
+			formatMessage(Warnings.SCENE_BAKE_FAIL, {
+				name: instance.GetFullName(),
+				msg: Warnings.SCENE_BAKE_FAIL_UNKNOWN,
+			}),
+		);
 		return;
 	}
 
 	if (validateTree(instance, sceneType.tree) === false) {
 		warn(
-			`Tried to Scene Bake instance: ${instance.GetFullName()} of type: ${t} but couldn't validate against provided tree.`,
+			formatMessage(Warnings.SCENE_BAKE_FAIL, {
+				name: instance.GetFullName(),
+				msg: Warnings.SCENE_BAKE_FAIL_VALIDATION,
+			}),
 		);
 		return;
 	}
 
 	const rejection = sceneType.reject?.(instance as never);
 	if (rejection !== undefined) {
-		warn(`Refused to Scene Bake instance: ${instance.GetFullName()} of type: ${t}: ${rejection}`);
+		warn(
+			formatMessage(Warnings.SCENE_BAKE_REJECTION, {
+				name: instance.GetFullName(),
+				type: t,
+				msg: rejection,
+			}),
+		);
 		return;
 	}
 

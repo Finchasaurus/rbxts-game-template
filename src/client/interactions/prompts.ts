@@ -4,6 +4,7 @@ import { validateTree } from "@rbxts/validate-tree";
 import { Interactable, InteractableTree, Prompt } from "shared/components";
 import { Renderable } from "shared/components/util";
 import { scheduler } from "shared/core/scheduler";
+import { formatMessage } from "shared/messages";
 
 /**
  * Proximity prompts for interactable entities.
@@ -22,7 +23,7 @@ const BASE_ACTIVATION_DIST = 10;
 function ManagePromptsForInteractablesSystem(world: World) {
 	for (const [id, instance] of world.query(Renderable, Interactable).without(Prompt)) {
 		if (validateTree(instance, InteractableTree) === false) {
-			warn(`Scene Entity has Interactable but doesn't conform to tree: ${instance.GetFullName()}`);
+			warn(formatMessage(Warnings.INVALID_INTERACTABLE_TREE, { entityName: instance.GetFullName() }));
 			continue;
 		}
 

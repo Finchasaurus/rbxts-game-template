@@ -12,7 +12,7 @@ ContextActionService.BindAction(
 	Enum.KeyCode.F2,
 );
 
-warn("Privilaged access is enabled for all users. Remember to remove this in production builds!");
+warn(Warnings.PRIVILAGED_ACCESS_ALL);
 Konsole.bindRanks(() => {
 	return 1000;
 });

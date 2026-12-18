@@ -2,6 +2,7 @@ import type { World } from "@rbxts/jecs";
 import { Workspace } from "@rbxts/services";
 import { Player, PlayerDataState, PlayerDataStatus } from "shared/components";
 import { scheduler } from "shared/core/scheduler";
+import { formatMessage } from "shared/messages";
 import { playerDataStore } from "./data";
 import { syncProfile } from "./sync";
 
@@ -16,7 +17,7 @@ async function loadPlayerData(world: World, player: Player) {
 	const profile = result.value;
 
 	profile.on_lock_lost(() => {
-		player.Kick("Your data was loaded elsewhere.");
+		player.Kick(Errors.KICK_DATA_LOST);
 	});
 
 	syncProfile(world, profile, profile.get_data());
@@ -66,9 +67,9 @@ function LoadPlayerData(world: World) {
 
 				world.set(playerId, PlayerDataState, PlayerDataStatus.Failed);
 
-				warn(`Failed to load data for ${player.Name}:`, err);
+				warn(formatMessage(Errors.DATA_LOAD_ERR, { user: tostring(player.User), error: err }));
 
-				player.Kick(`There was a problem loading your data:\n${err}`);
+				player.Kick(Errors.KICK_DATA_LOAD_ERR);
 			});
 	}
 }
