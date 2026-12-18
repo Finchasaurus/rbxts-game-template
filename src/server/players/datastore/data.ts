@@ -1,5 +1,5 @@
-import { create_store, hooks, schedulers } from "@rbxts/dataforge";
-import { RunService } from "@rbxts/services";
+import { create_store } from "@rbxts/dataforge";
+import { dataHook, dataScheduler } from "server/datastore/backend";
 
 export interface ProfileData {
 	// Increment everytime we update and need to migrate data once game is published
@@ -24,15 +24,12 @@ const playerDataTemplate: PlayerSaveData = {
 	},
 };
 
-const scheduler = RunService.IsStudio() ? schedulers.virtual.create() : schedulers.roblox.create();
-const hook = RunService.IsStudio() ? hooks.memory.create(scheduler) : hooks.roblox.create();
-
 export const playerDataStore = create_store({
 	name: "PlayerData",
 	template: playerDataTemplate,
 
-	_hook: hook,
-	_scheduler: scheduler,
+	_hook: dataHook,
+	_scheduler: dataScheduler,
 });
 
 export function getPlayerProfile(player: Player) {
